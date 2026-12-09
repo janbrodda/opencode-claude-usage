@@ -4,20 +4,19 @@ A small **OpenCode Desktop** plugin that adds a `/claude-usage` command. It open
 
 ```
 Session (5 h)
-██░░░░░░░░  18% used
-Resets: Tue, 09/12, 14:50 (in 3h 12min)
-Tokens: 1.2M in/out (210k / 1.0M)
-Cache: 3.4M written, 41.0M read
-
-Week (all models)
-█░░░░░░░░░  5% used
-Resets: Mon, 14/12, 15:00 (in 5d 1h 3min)
-...
+[████░░░░░░░░░░░░]  20% used
+[▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬]  ~125% projected at reset (limit in ~3h 13min)
+Resets: Wed, 09/12, 12:20 (in 4h 12min)
+Tokens: 37.3k in/out (78 / 37.2k)
+Cache: 696.9k written, 5.5M read
 ```
+
+Each limit has a thick bar for the current usage and a thinner bar below it with a linear projection of where you will land at the next reset (red when it exceeds 100%). The bars are drawn graphically; the example above is only an approximation in text.
 
 ## How it works
 
 - The percentages and reset times come from the real Claude Code CLI: the plugin runs `claude -p "/usage"` and reformats the output. It does not read your OAuth token and does not call any undocumented Anthropic endpoint.
+- The projection extrapolates the usage so far linearly to the end of the window. It ignores pauses and bursts, so it is rough, especially early in a window (it shows "too early" in the first 5%).
 - The token lines are summed by the plugin from Claude Code's local session logs (`~/.claude/projects`, or `$CLAUDE_CONFIG_DIR/projects`) for the matching time window.
 
 ## Requirements

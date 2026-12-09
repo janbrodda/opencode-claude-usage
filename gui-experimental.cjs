@@ -30,8 +30,32 @@ module.exports = Plugin.define({
         const ui = ctx.ui
         ctx.dialogs.open((dialog) => {
           const body = document.createElement("div")
-          body.textContent = text
-          body.style.whiteSpace = "pre-wrap"
+          for (const l of text.split("\n")) {
+            const row = document.createElement("div")
+            const m = l.match(/^\[\[(bar|flat):(\d+)\]\](.*)$/)
+            if (m) {
+              const v = Number(m[2])
+              const thick = m[1] === "bar"
+              row.style.display = "flex"
+              row.style.alignItems = "center"
+              row.style.gap = "8px"
+              row.style.margin = "3px 0"
+              const track = document.createElement("div")
+              track.style.cssText = `width:160px;flex:none;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.3);height:${thick ? 10 : 5}px`
+              const fill = document.createElement("div")
+              fill.style.height = "100%"
+              fill.style.width = Math.min(100, v) + "%"
+              fill.style.background = !thick && v > 100 ? "#e5534b" : "currentColor"
+              fill.style.opacity = thick ? "1" : "0.65"
+              track.append(fill)
+              const label = document.createElement("span")
+              label.textContent = m[3].trim()
+              row.append(track, label)
+            } else {
+              row.textContent = l || " "
+            }
+            body.append(row)
+          }
           body.style.fontSize = "13px"
           body.style.lineHeight = "1.5"
           body.style.maxHeight = "60vh"
@@ -113,10 +137,6 @@ module.exports = Plugin.define({
     }
 
     const n = (x) => (x >= 1e6 ? (x / 1e6).toFixed(1) + "M" : x >= 1e3 ? (x / 1e3).toFixed(1) + "k" : String(x))
-    const bar = (p) => {
-      const f = Math.round(Math.max(0, Math.min(100, p)) / 10)
-      return "█".repeat(f) + "░".repeat(10 - f)
-    }
     const left = (ms) => {
       const m = Math.max(0, Math.round(ms / 60000))
       const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60)
@@ -133,6 +153,7 @@ module.exports = Plugin.define({
       return isNaN(d.getTime()) ? null : d
     }
 
+    // Lines starting with [[bar:N]] / [[flat:N]] are rendered as graphical bars by the window side.
     const format = (raw) => {
       const re = /^Current (.+?): (\d+)% used\s*·\s*resets (.+?) \(/gm
       const rows = []
@@ -143,11 +164,23 @@ module.exports = Plugin.define({
         const reset = parseReset(m[3])
         const isSession = /^session/i.test(name)
         const label = isSession ? "Session (5 h)" : /all models/i.test(name) ? "Week (all models)" : name.replace(/^week/i, "Week")
-        let line = `${label}\n${bar(pct)}  ${pct}% used`
+        let line = `${label}\n[[bar:${pct}]]${pct}% used`
         if (reset) {
+          const win = isSession ? 5 * 3600e3 : 7 * 86400e3
+          const remain = reset.getTime() - Date.now()
+          const elapsed = win - remain
+          if (elapsed < win * 0.05 || remain <= 0) {
+            line += `\n[[flat:0]]projection: too early`
+          } else {
+            const rate = pct / elapsed
+            const proj = Math.round(rate * win)
+            line += `\n[[flat:${proj}]]~${proj}% projected at reset`
+            if (proj > 100 && pct < 100) line += ` (limit in ~${left((100 - pct) / rate)})`
+            else if (pct >= 100) line += ` (limit reached)`
+          }
           const when = reset.toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
           line += `\nResets: ${when} (in ${left(reset.getTime() - Date.now())})`
-          const start = reset.getTime() - (isSession ? 5 * 3600e3 : 7 * 86400e3)
+          const start = reset.getTime() - win
           const t = tokens(start)
           line += `\nTokens: ${n(t.input + t.output)} in/out (${n(t.input)} / ${n(t.output)})\nCache: ${n(t.cacheWrite)} written, ${n(t.cacheRead)} read`
         }
