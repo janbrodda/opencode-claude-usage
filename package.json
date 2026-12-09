@@ -1,0 +1,18 @@
+{
+  "name": "opencode-claude-usage",
+  "version": "0.1.0",
+  "description": "OpenCode Desktop plugin: /claude-usage shows your Claude plan limits and local token usage in a popup",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/janxb/opencode-claude-usage.git"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./gui-experimental": "./gui-experimental.cjs"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  }
+}
