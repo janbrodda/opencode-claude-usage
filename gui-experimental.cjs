@@ -153,9 +153,8 @@ module.exports = Plugin.define({
       return isNaN(d.getTime()) ? null : d
     }
 
-    // Lines starting with [[bar:N]] / [[flat:N]] are rendered as graphical bars by the window side.
     const format = (raw) => {
-      const re = /^Current (.+?): (\d+)% used\s*·\s*resets (.+?) \(/gm
+      const re = /^Current (.+?): (\d+)% used\b[^\n]*?\bresets (.+?) \(/gm
       const rows = []
       let m
       while ((m = re.exec(raw))) {
@@ -180,7 +179,7 @@ module.exports = Plugin.define({
           }
           const when = reset.toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
           line += `\nResets: ${when} (in ${left(reset.getTime() - Date.now())})`
-          const start = reset.getTime() - win
+          const start = reset.getTime() - (isSession ? 5 * 3600e3 : 7 * 86400e3)
           const t = tokens(start)
           line += `\nTokens: ${n(t.input + t.output)} in/out (${n(t.input)} / ${n(t.output)})\nCache: ${n(t.cacheWrite)} written, ${n(t.cacheRead)} read`
         }
